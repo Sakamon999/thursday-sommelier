@@ -3,12 +3,12 @@
 const { chromium } = require('playwright');
 const { startServer, results, setSuite, check } = require('./lib');
 
-const SUITES = ['schedule', 'hunt', 'stores', 'shelf', 'game', 'mascot', 'layout'];
+const SUITES = ['schedule', 'hunt', 'stores', 'shelf', 'game', 'mascot', 'opening', 'layout'];
 
 (async () => {
   const only = process.argv.slice(2);
   const server = await startServer();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined }); // PW_CHANNEL=chrome で、入っている Chrome を使う
   for (const name of SUITES.filter(s => !only.length || only.includes(s))) {
     setSuite(name);
     try { await require(`./${name}.test.js`)(browser, server.url); }

@@ -376,3 +376,44 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-2deg); } }
 @keyframes evolve { 0% { transform: scale(.4); filter: brightness(3) saturate(0); } 60% { transform: scale(1.12); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+
+/* オープニング: 暗い壁の金の額(動きは app.js の playOpening) */
+.opening {
+  position: fixed; inset: 0; z-index: 70; overflow: hidden; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  --fw: 240px; --fh: 320px; --cy: 43vh; --gilt: linear-gradient(135deg, #8c6a2f, #f3dc94 26%, #b48a3c 50%, #f7e3a3 74%, #7a5a24);
+}
+.opening > * { position: absolute; }
+.op-wall { inset: 0; background: radial-gradient(130% 80% at 50% 38%, #34131f, #1c0a12 62%, #10050a); }
+.op-light { inset: 0; opacity: 0; background:
+  radial-gradient(calc(var(--fw) * 1.25) calc(var(--fh) * .95) at 50% calc(var(--cy) - var(--fh) * .12), rgba(255,214,150,.42), rgba(255,196,120,.15) 52%, transparent 76%); }
+.op-frame {
+  left: calc(50% - var(--fw) / 2 - 24px); top: calc(var(--cy) - var(--fh) / 2 - 24px); width: calc(var(--fw) + 48px); height: calc(var(--fh) + 48px);
+  opacity: 0; background: var(--gilt); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 36px rgba(0,0,0,.6);
+}
+/* 額は外から、太い縁・溝・細い縁・濃い当て木の4重 */
+.op-frame::before { content: ""; position: absolute; inset: 14px; background: #4d3617; }
+.op-frame::after { content: ""; position: absolute; inset: 16px; background: #2b1c0d; border: 5px solid; border-image: var(--gilt) 1; }
+.op-art { opacity: 0; background: center / cover no-repeat; }
+.op-art i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, rgba(20,8,12,.62) 0%, rgba(20,8,12,.12) 26%, rgba(20,8,12,0) 45%, rgba(20,8,12,.78) 100%); }
+.op-sheen { left: calc(50% - var(--fw) / 2 - 24px); top: calc(var(--cy) - var(--fh) / 2 - 24px); width: calc(var(--fw) + 48px); height: calc(var(--fh) + 48px); overflow: hidden; }
+.op-sheen i { position: absolute; top: 0; bottom: 0; left: 0; width: 32%; transform: translateX(-160%); background: linear-gradient(90deg, transparent, rgba(255,246,220,.5), transparent); }
+/* 額の上の真鍮の照明 */
+.op-lamp {
+  left: calc(50% - var(--fw) * .21); top: calc(var(--cy) - var(--fh) / 2 - 50px); width: calc(var(--fw) * .42); height: 9px; opacity: 0;
+  border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #d9b566, #8c6a2f 70%, #fff0c4 72%); box-shadow: 0 5px 14px rgba(255,220,150,.75);
+}
+.op-lamp::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 9px; width: 3px; height: 17px; background: #8c6a2f; }
+/* 額の下の名札(紙なので、ダークモードでも生成りに濃い字) */
+.op-plate {
+  left: 50%; top: calc(var(--cy) + var(--fh) / 2 + 46px); translate: -50% 0; opacity: 0; white-space: nowrap; text-align: center;
+  background: #faf6ed; color: #2b261f; padding: 10px 20px 11px; border-radius: 3px; box-shadow: 0 3px 8px rgba(0,0,0,.4); line-height: 1.5;
+}
+.op-plate small { display: block; font-size: 11px; letter-spacing: .06em; color: #5c544a; }
+.op-plate b { display: block; font-family: var(--serif); font-size: 20px; letter-spacing: .1em; }
+.op-plate span { display: block; font-size: 12px; }
+.op-skip { left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); margin: 0; text-align: center; font-size: 12px; color: rgba(255,246,238,.72); opacity: 0; }
+@media (min-width: 641px) { .op-art { border-radius: 0 0 18px 18px; } }
+@media (max-height: 480px) { .op-skip { display: none; } .op-plate { top: calc(var(--cy) + var(--fh) / 2 + 34px); padding: 6px 18px 7px; } .op-plate b { font-size: 17px; } }
+/* オープニングの間は見出しを隠しておき、終わってから浮かび上がらせる。写真は額からつながるので、もう一度暗くしない */
+.opening-on .scene.intro, .opening-done .scene.intro { animation: none; }
+.opening-on .scene.intro :is(.scene-eyebrow, h2) { animation: none; opacity: 0; }

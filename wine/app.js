@@ -429,7 +429,7 @@ let heroImg = DEFAULT_HERO;
 try { heroImg = localStorage.getItem(HERO_KEY) || DEFAULT_HERO; } catch (e) {}
 function sceneCard(ws) {
   const line = ws.revealed ? '光の入るテーブルに、<wbr>今週の1本を。' : '次の週末も、<wbr>とっておきの1本を。';
-  const intro = sceneCard.shown ? '' : 'intro'; sceneCard.shown = true; // 浮かび上がる演出は最初の1回だけ
+  const intro = sceneCard.shown ? '' : 'intro'; if (!opening) sceneCard.shown = true; // 浮かび上がる演出は最初の1回だけ(オープニング中は、終わるまで取っておく)
   return `<section class="scene ${intro} ${heroImg ? 'has-photo' : ''}" ${heroImg ? `style="background-image:url('${heroImg}')"` : ''}>
     <div class="scene-text"><div class="scene-eyebrow">WEEKEND WINE</div><h2>${line}</h2></div></section>`;
 }
@@ -444,6 +444,93 @@ async function setHeroFromFile(file) {
     heroImg = url; toast('写真を設定しました');
   } catch (e) { toast('この写真は設定できませんでした。別の写真を試してください'); }
   render();
+}
+
+// ───────── オープニング ─────────
+// その日の最初に開いたときだけ出す。暗い壁に照明がともり、金の額に光がすべり、額の中の絵がそのままトップの写真へ広がる。
+// 絵(.op-art)は最初からトップの写真と同じ位置・大きさに置き、縮小と切り抜きで額に収めておく。最後にそれを外すので、ずれずに写真へつながる
+const OPENING_KEY = 'friday-sommelier.opening'; // 最後に出した日
+let opening = null; // 出ている間だけ、閉じる関数が入る
+const openingOk = () => fxOn() && !matchMedia('(prefers-reduced-motion: reduce)').matches && typeof Element.prototype.animate === 'function';
+function openingDue() {
+  if (opening || !openingOk() || tab !== 'home' || $('#dlg').open || window.scrollY > 40) return false;
+  try {
+    const today = ymd(now());
+    if (localStorage.getItem(OPENING_KEY) === today) return false;
+    localStorage.setItem(OPENING_KEY, today);
+    return true;
+  } catch (e) { return false; } // 出した日を残せない環境では、毎回出てしまうので出さない
+}
+async function playOpening() {
+  if (opening) return;
+  const root = document.documentElement, el = document.createElement('div');
+  const ws = weekState(), arrived = ws.revealed && !ws.wk.opened && ws.wk.status !== 'bought';
+  el.className = 'opening'; el.setAttribute('aria-hidden', 'true'); // 読み上げでは、下の画面がそのまま読める
+  el.innerHTML = `<div class="op-wall"></div><div class="op-light"></div><div class="op-frame"></div>
+    <div class="op-art"><i></i></div><div class="op-sheen"><i></i></div><div class="op-lamp"></div>
+    <div class="op-plate"><small>${arrived ? '今週の宝箱が届いています' : '毎週木曜の朝、週末の1本を'}</small><b>木曜のソムリエ</b><span>《週末に飲む1本》 ${now().getFullYear()}年</span></div>
+    <p class="op-skip">タップで閉じる</p>`;
+  const width = window.innerWidth;
+  const onKey = e => { if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) close(); };
+  const onResize = () => { if (window.innerWidth !== width) close(); }; // 画面を回したら、絵の位置が合わなくなるので閉じる
+  const close = () => {
+    if (opening !== close) return;
+    opening = null; sceneCard.shown = true;
+    window.removeEventListener('keydown', onKey); window.removeEventListener('resize', onResize);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
+    root.classList.remove('opening-on'); root.classList.add('opening-done');
+    el.style.pointerEvents = 'none';
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => el.remove(), 280);
+  };
+  opening = close; sceneCard.shown = false;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  root.classList.remove('opening-done'); root.classList.add('opening-on');
+  el.addEventListener('click', close);
+  el.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+  window.addEventListener('keydown', onKey); window.addEventListener('resize', onResize);
+  document.body.append(el);
+  render();
+  setTimeout(close, 7000); // 途中で止まっても、必ずホームに進む
+
+  const img = new Image(); img.src = heroImg;
+  await Promise.race([img.decode().catch(() => {}), new Promise(ok => setTimeout(ok, 1500))]);
+  if (opening !== close) return;
+  const scene = $('.scene');
+  if (!img.naturalWidth || !scene) { close(); return; }
+
+  // 額の大きさと、トップの写真から額へ縮める割合
+  window.scrollTo(0, 0);
+  const s = scene.getBoundingClientRect(), vw = el.clientWidth, vh = el.clientHeight, cy = vh * .43;
+  let fh = Math.min(vh * .42, 366), fw = Math.min(fh * .82, vw - 96);
+  fh = Math.min(fh, fw / .74);
+  const k = fh / s.height; fw = Math.min(fw, s.width * k);
+  const cut = (s.width - fw / k) / 2;
+  const hung = `translate(${vw / 2 - (s.left + s.width / 2)}px, ${cy - (s.top + s.height / 2)}px) scale(${k})`;
+  const put = (n, v) => el.style.setProperty(n, `${v}px`);
+  put('--fw', fw); put('--fh', fh); put('--cy', cy);
+  const art = el.querySelector('.op-art');
+  Object.assign(art.style, { left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px`, backgroundImage: `url('${heroImg}')` });
+
+  // 動き: 開始からの時刻(ミリ秒)で、いつからいつまで動くかを書く
+  const move = (sel, from, to, frames, easing = 'ease-out') =>
+    el.querySelector(sel).animate(frames, { delay: from, duration: to - from, easing, fill: 'both' });
+  const OPEN = 2900, END = 3540, ease = 'cubic-bezier(.6, 0, .2, 1)';
+  const leave = (sel, from, until, to, how = 'ease-in') => move(sel, from, until, [to], how).effect.updateTiming({ fill: 'forwards' }); // 始まるまでは、前の動きの終わりの見た目のまま
+  move('.op-lamp', 0, 450, [{ opacity: 0 }, { opacity: 1 }]);
+  move('.op-light', 250, 1000, [{ opacity: 0 }, { opacity: .65, offset: .18 }, { opacity: .2, offset: .34 }, { opacity: 1 }]); // 一度またたいてから、ともる
+  move('.op-frame', 350, 1200, [{ opacity: 0, filter: 'brightness(.15)' }, { opacity: 1, filter: 'brightness(1)' }]);
+  move('.op-art', 550, 1600, [{ opacity: 0, filter: 'brightness(.3) blur(10px)' }, { opacity: 1, filter: 'brightness(1) blur(0)' }]);
+  move('.op-sheen i', 1350, 2450, [{ transform: 'translateX(-160%) skewX(-18deg)' }, { transform: 'translateX(420%) skewX(-18deg)' }], 'ease-in-out');
+  move('.op-plate', 1650, 2200, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }]);
+  move('.op-skip', 1000, 1500, [{ opacity: 0 }, { opacity: 1 }]);
+  ['.op-light', '.op-lamp', '.op-plate', '.op-skip'].forEach(q => leave(q, OPEN, OPEN + 220, { opacity: 0 }));
+  leave('.op-wall', OPEN + 240, END, { opacity: 0 });
+  // 額は絵と同じ速さで広がり、画面の外へ抜けながら消える
+  leave('.op-frame', OPEN, END, { transform: `translate(${s.left + s.width / 2 - vw / 2}px, ${s.top + s.height / 2 - cy}px) scale(${s.width / fw}, ${s.height / fh})` }, ease);
+  leave('.op-frame', OPEN + 160, OPEN + 420, { opacity: 0 });
+  move('.op-art i', OPEN, END, [{ opacity: 0 }, { opacity: 1 }]);
+  move('.op-art', OPEN, END, [{ transform: hung, clipPath: `inset(0px ${cut}px)` }, { transform: 'translate(0px, 0px) scale(1)', clipPath: 'inset(0px 0px)' }], ease).onfinish = close;
 }
 
 // ───────── 宝探し ─────────
@@ -1139,8 +1226,9 @@ function viewSettings() {
     <input type="file" id="heroFile" accept="image/*" hidden></section>
 
   <section class="card"><h2>演出</h2>
-    <p class="muted small" style="margin-top:0">ポイント獲得の表示、ランクアップや宝箱を開けたときの紙吹雪です。</p>
-    <div class="btns"><button class="btn ${fxOn() ? '' : 'plain'}" data-act="fx" aria-pressed="${fxOn()}">${fxOn() ? '演出はオンです' : '演出はオフです'}</button></div>
+    <p class="muted small" style="margin-top:0">その日の最初に開いたときのオープニング、ポイント獲得の表示、ランクアップや宝箱を開けたときの紙吹雪です。</p>
+    <div class="btns"><button class="btn ${fxOn() ? '' : 'plain'}" data-act="fx" aria-pressed="${fxOn()}">${fxOn() ? '演出はオンです' : '演出はオフです'}</button>
+      ${openingOk() ? '<button class="btn ghost" data-act="opening">オープニングを見る</button>' : ''}</div>
     <p class="note">オフにしても、ランクやポイントは今まで通り貯まります。</p></section>
 
   <section class="card"><h2>データ</h2>
@@ -1244,6 +1332,7 @@ const actions = {
     toast('推理を記録しました。木曜の宝箱で答え合わせ!');
   },
   fx: () => { S.settings.fx = !fxOn(); },
+  opening: () => { tab = 'home'; playOpening(); return false; },
   fav: v => toggle(S.fav, v),
   ng: v => { toggle(S.ng, v); toast(S.ng.includes(v) ? '今後おすすめに出しません' : 'おすすめ対象に戻しました'); },
   skip: v => { const wk = weekState().wk; wk.skipped.push(v); delete wk.chosen; toast('別の1本を選びました'); },
@@ -1373,10 +1462,10 @@ async function refreshWeather() { if (await fetchWeather(weekState())) render();
 
 // ───────── 起動 ─────────
 if (EMBED) document.documentElement.classList.add('embed');
-render();
+if (openingDue()) playOpening(); else render();
 cloudInit();
 refreshWeather().then(pickDayNotify);
 setInterval(() => { if (tab === 'home' && !$('#dlg').open && !weekState().revealed) render(); }, 60000); // カウントダウンの更新
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); refreshWeather().then(pickDayNotify); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (openingDue()) playOpening(); else render(); refreshWeather().then(pickDayNotify); } });
 if (!EMBED && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
