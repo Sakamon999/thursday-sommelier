@@ -29,14 +29,15 @@ function check(name, cond, detail = '') {
   console.log(`  ${cond ? '✓' : '✗'} ${name}${!cond && detail !== '' ? `  → ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`);
 }
 
-// 新しいブラウザ環境(保存データは空)で、指定した日時の画面を開く
-async function openAt(browser, base, now, { viewport = { width: 390, height: 844 }, init, colorScheme, ctx } = {}) {
+// 新しいブラウザ環境(保存データは空)で、指定した日時の画面を開く。オープニングは、opening: true のとき以外は「今日はもう出した」ことにして飛ばす
+async function openAt(browser, base, now, { viewport = { width: 390, height: 844 }, init, colorScheme, ctx, opening } = {}) {
   const context = ctx || await browser.newContext({ viewport, colorScheme, acceptDownloads: true });
   await context.route('**/api.open-meteo.com/**', r => r.abort()); // 天気で結果が変わらないようにする
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', e => page.errors.push(`${now}: ${e.message}`));
   if (init) await page.addInitScript(init);
+  if (!opening) await page.addInitScript(day => { try { localStorage.setItem('friday-sommelier.opening', day); } catch (e) {} }, now.slice(0, 10));
   await page.goto(`${base}?now=${now}`);
   await page.waitForTimeout(400);
   return page;
