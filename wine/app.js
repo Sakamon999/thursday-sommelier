@@ -403,12 +403,18 @@ function bars(w) {
   const row = (label, v, mine) => `<span>${label}</span><div class="bar"><i style="width:${v * 20}%"></i>${mine ? `<u style="left:calc(${mine * 20}% - 1px)" title="あなたの好み"></u>` : ''}</div>`;
   return `<div class="bars">${row('ボディ', w.body, st.body)}${row('甘み', w.sweet, st.sweet)}${row('酸味', w.acid, st.acid)}${w.type === 'red' ? row('渋み', w.tannin, st.tannin) : ''}</div>`;
 }
+// 地図で探す言葉。「ワイン 販売店」だと、場所によって車の販売店が混ざる
+const MAP_WORDS = { super: 'スーパー', conv: 'コンビニ', shop: 'ワイン 酒屋' };
+// 決まったコンビニにしかない銘柄は、そのチェーンを探す
+const MAP_WORDS_BY = { 'yosemite-red': { conv: 'セブン-イレブン' } };
+const mapWord = (w, c) => (MAP_WORDS_BY[w.id] || {})[c] || MAP_WORDS[c];
 const links = w => {
-  const q = encodeURIComponent(`${w.producer} ${w.name}`);
+  const q = encodeURIComponent(w.name.startsWith(w.producer) ? w.name : `${w.producer} ${w.name}`); // 「コノスル コノスル …」と重ねない
   return {
     amazon: `https://www.amazon.co.jp/s?k=${q}`,
     rakuten: `https://search.rakuten.co.jp/search/mall/${q}/`,
-    map: k => `https://www.google.com/maps/search/${encodeURIComponent(k)}`,
+    // Google 公式のリンクの形。場所を書かなければ現在地の近くを探す
+    map: k => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(k)}`,
   };
 };
 function serveTips(w) {
@@ -899,7 +905,7 @@ function getCard(ws, r) {
     const ch = CHANNELS[c];
     const a = c === 'online'
       ? `<a href="${L.amazon}" target="_blank" rel="noopener">Amazonで探す</a><a href="${L.rakuten}" target="_blank" rel="noopener">楽天で探す</a>`
-      : `<a href="${L.map(c === 'super' ? 'スーパー' : c === 'conv' ? 'コンビニ' : 'ワイン 販売店')}" target="_blank" rel="noopener">近くの店を地図で探す</a>`;
+      : `<a href="${L.map(mapWord(w, c))}" target="_blank" rel="noopener">${c === 'shop' ? '近くの酒屋' : `近くの${mapWord(w, c)}`}を地図で探す</a>`;
     return `<div class="route"><div class="ico" aria-hidden="true">${ch.ico}</div><div><div class="t">${ch.name}</div><div class="muted small">${ch.hint}</div>${a}</div></div>`;
   }).join('');
   const sure = routes.length >= 3 ? '◎ とても手に入りやすい' : routes.length === 2 ? '○ 手に入りやすい' : '△ ルートは1つ';
