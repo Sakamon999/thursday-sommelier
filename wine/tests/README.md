@@ -27,7 +27,7 @@ node run.js hunt      # 1つだけ(schedule / hunt / stores / shelf / game / mas
 | --- | --- |
 | schedule.test.js | 木曜の公開、ネット注文の締切、カレンダー、金曜公開時代の記録の引き継ぎ |
 | hunt.test.js | 手がかり、宝箱、レア度、発見と称号、コレクション、図鑑 |
-| stores.test.js | いつものお店の登録、あった/なかった、削除 |
+| stores.test.js | いつものお店の登録、あった/なかった、削除、全銘柄の地図と通販のリンク |
 | shelf.test.js | 棚の写真から代わりを探す(claude.ai 版は Claude の応答をまねる)、棚で見つけたワインの記録 |
 | game.test.js | 推理、金の宝箱、ポイント、ランクアップ、演出オフ |
 | mascot.test.js | ヴィノのひとこと、成長、ランクアップ画面 |
