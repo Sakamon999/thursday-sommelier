@@ -103,10 +103,19 @@ main { max-width: 640px; margin: 0 auto; padding-block: 16px; padding-left: max(
 /* hero */
 .hero { padding: 0; overflow: hidden; }
 .hero-head {
-  display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 18px 18px 14px;
+  display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 18px 18px 14px;
   background: linear-gradient(180deg, var(--wine-soft), transparent);
 }
 .bottle { width: 92px; height: 190px; }
+.labelpic { width: 100px; }
+.labelpic.real { width: clamp(104px, 33vw, 150px); }
+.labelbtn { display: block; position: relative; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.labelimg { display: block; width: auto; height: auto; max-width: 100%; max-height: 280px; border-radius: 10px; box-shadow: 0 4px 14px rgba(40, 10, 20, .22); }
+.labelbtn .zoom { position: absolute; right: 6px; bottom: 6px; padding: 3px 6px; border-radius: 999px; background: rgba(20, 8, 12, .6); font-size: 13px; line-height: 1.2; }
+.labelpic .cap { margin-top: 6px; font-size: 11px; line-height: 1.45; color: var(--sub); overflow-wrap: anywhere; }
+.labelpic .cap a, .credit a { color: inherit; }
+.labelname:focus, .labelname:focus-visible { outline: none; } /* 開いたとき、出典のリンクに枠が付かないよう見出しに合わせる */
+.labelbig { display: block; width: auto; height: auto; max-width: 100%; max-height: 62vh; margin: 0 auto 12px; border-radius: 12px; cursor: zoom-out; }
 .hero h2 { font-size: 20px; margin: 4px 0 6px; }
 .meta { font-size: 13px; color: var(--sub); }
 .price { font-family: var(--serif); font-size: 22px; margin-top: 8px; }

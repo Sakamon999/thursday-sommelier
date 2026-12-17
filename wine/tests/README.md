@@ -14,7 +14,7 @@ npx playwright install chromium
 
 ```
 npm test              # すべて
-node run.js hunt      # 1つだけ(schedule / hunt / stores / shelf / game / mascot / opening / layout)
+node run.js hunt      # 1つだけ(schedule / hunt / stores / shelf / game / mascot / opening / labels / layout)
 ```
 
 パソコンに入っている Chrome で動かすときは、頭に `PW_CHANNEL=chrome` を付けます(`npx playwright install chromium` は要りません)。
@@ -32,6 +32,7 @@ node run.js hunt      # 1つだけ(schedule / hunt / stores / shelf / game / mas
 | game.test.js | 推理、金の宝箱、ポイント、ランクアップ、演出オフ |
 | mascot.test.js | ヴィノのひとこと、成長、ランクアップ画面 |
 | opening.test.js | オープニングが1日1回だけ出る、押すと閉じる、出さない条件、額の絵がトップの写真に重なる |
+| labels.test.js | ボトル写真の出典と条件、全銘柄での表示、拡大、写真が読めないとき、claude.ai 版への埋め込み |
 | layout.test.js | 幅 320 / 390 / 1100px とダークモードで全タブがはみ出さないか |
 
 棚の写真のテストには、リポジトリにある `hero.jpg` を使います。

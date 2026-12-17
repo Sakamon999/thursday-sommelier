@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """claude.ai のアーティファクト用に、アプリを1枚のHTMLにまとめる。
 使い方: python3 build-artifact.py 出力先.html"""
-import base64, pathlib, sys
+import base64, pathlib, re, sys
 
 here = pathlib.Path(__file__).parent
 read = lambda n: (here / n).read_text(encoding="utf-8")
@@ -10,7 +10,10 @@ body = html[html.index("<body>") + 6 : html.index('<script src="wines.js">')]
 hero = "data:image/jpeg;base64," + base64.b64encode((here / "hero.jpg").read_bytes()).decode()
 app = read("app.js").replace("const DEFAULT_HERO = 'hero.jpg';", f"const DEFAULT_HERO = '{hero}';")
 assert hero in app, "DEFAULT_HERO の行が見つかりません"
-js = (read("wines.js") + "\n" + app).replace("</script", "<\\/script")
+# 写真も1枚の HTML に埋め込む
+labels = re.sub(r"'(labels/[\w-]+\.jpg)'", lambda m: "'data:image/jpeg;base64," + base64.b64encode((here / m[1]).read_bytes()).decode() + "'", read("labels.js"))
+assert "'labels/" not in labels, "埋め込めていない写真があります"
+js = (read("wines.js") + "\n" + labels + "\n" + app).replace("</script", "<\\/script")
 # 公開中のアーティファクトと同じ土台。上下の余白(ノッチなど)はここで空ける
 head = (
     '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
