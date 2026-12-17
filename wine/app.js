@@ -398,6 +398,26 @@ function bottle(type) {
     <path d="M30 60c2-8 6-9 6-22" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none" stroke-linecap="round"/>
   </svg>`;
 }
+// 本物のボトル写真。再利用の許しがついた写真だけを labels/ に置き、作者と条件をいつも添える(labels.js)。無い銘柄は絵を出す
+const LABELS = window.LABELS || {};
+const credit = l => `<a href="${esc(l.page)}" target="_blank" rel="noopener">写真: ${esc(l.by)}</a> / <a href="${esc(l.licUrl)}" target="_blank" rel="noopener">${esc(l.lic)}</a>`;
+function labelPic(w) {
+  const l = LABELS[w.id];
+  if (!l) return `<div class="labelpic">${bottle(w.type)}<div class="cap">絵はイメージです${w.ch.includes('online') ? `<br><a href="${links(w).rakuten}" target="_blank" rel="noopener">楽天でラベルを見る</a>` : ''}</div></div>`;
+  return `<div class="labelpic real"><button type="button" class="labelbtn" data-act="label" data-v="${w.id}" aria-label="${esc(w.name)}の写真を大きく見る"><img class="labelimg" src="${l.img}" width="${l.w}" height="${l.h}" alt="${esc(w.name)}のボトルの写真" data-type="${w.type}"><span class="zoom" aria-hidden="true">🔍</span></button>
+    <div class="cap">${credit(l)}</div></div>`;
+}
+// 写真が読めないとき(オフラインなど)は絵に戻す
+document.addEventListener('error', e => { const t = e.target; if (t.classList && t.classList.contains('labelimg')) t.closest('.labelbtn').outerHTML = bottle(t.dataset.type); }, true);
+function openLabel(id) {
+  const w = byId[id], l = LABELS[id], dlg = $('#dlg'); if (!l) return;
+  dlg.innerHTML = `<img class="labelbig" src="${l.img}" width="${l.w}" height="${l.h}" alt="${esc(w.name)}のボトルの写真"><h2 class="labelname" tabindex="-1" autofocus>${esc(w.name)}</h2>
+    <p class="muted small credit">${credit(l)}<br>${esc(l.from)} の写真を、切り抜きと縮小をして載せています。<br>年号や輸入の時期によって、お店に並ぶラベルと少し違うことがあります。</p>
+    <div class="btns"><button type="button" class="btn" data-close>閉じる</button></div>`;
+  dlg.onclose = null;
+  dlg.onclick = e => { if (e.target.closest('[data-close], .labelbig')) dlg.close(); };
+  dlg.showModal();
+}
 function bars(w) {
   const st = S.settings.taste;
   const row = (label, v, mine) => `<span>${label}</span><div class="bar"><i style="width:${v * 20}%"></i>${mine ? `<u style="left:calc(${mine * 20}% - 1px)" title="あなたの好み"></u>` : ''}</div>`;
@@ -845,7 +865,7 @@ function viewHome() {
   return `${sceneCard(ws)}${mascotCard(ws)}${wxLine}
   <section class="card hero ${unveil}">
     <div class="hero-head">
-      ${bottle(w.type)}
+      ${labelPic(w)}
       <div>
         <div class="eyebrow">${ws.day.getMonth() + 1}月${ws.day.getDate()}日の週の宝物</div>
         <div class="rar-line">${rarBadge(w)}${isNew ? '<span class="newmark">未発見</span>' : '<span class="muted small">発見済み</span>'}${guessLine(ws)}</div>
@@ -1413,6 +1433,7 @@ const actions = {
   subclear: () => { delete weekState().wk.sub; },
   find: v => { openFind(v); return false; },
   findnew: () => { newFind(); return false; },
+  label: v => { openLabel(v); return false; },
   heropick: () => { $('#heroFile').click(); return false; },
   heroclear: () => { try { localStorage.removeItem(HERO_KEY); } catch (e) {} heroImg = DEFAULT_HERO; render(); return false; },
   export: () => { download('thursday-sommelier-data.json', JSON.stringify({ ...S, photos }, null, 2), 'application/json'); return false; },

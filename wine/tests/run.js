@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const { startServer, results, setSuite, check } = require('./lib');
 
-const SUITES = ['schedule', 'hunt', 'stores', 'shelf', 'game', 'mascot', 'opening', 'layout'];
+const SUITES = ['schedule', 'hunt', 'stores', 'shelf', 'game', 'mascot', 'opening', 'labels', 'layout'];
 
 (async () => {
   const only = process.argv.slice(2);
